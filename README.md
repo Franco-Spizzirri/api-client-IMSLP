@@ -77,9 +77,3 @@ GET https://imslp.org/api.php?action=query&prop=info|revisions&titles=<titulo>&f
 **Respuesta**
 
 La API devuelve la información estructurada de la página consultada, incluyendo el título, identificadores, URL canónica y demás propiedades disponibles para ser procesadas por el worker.
-
-## Referencias
-
-* IMSLP: https://imslp.org/
-* MediaWiki Action API: https://www.mediawiki.org/wiki/API:Main_page
-* API de IMSLP: https://imslp.org/api.php?action=help
