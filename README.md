@@ -1,29 +1,85 @@
-api-client-IMSLP
+# api-client-IMSLP
 
-Este worker está creado con el objetivo de consumir información pública del sitio IMSLP (International Music Score Library Project) para obtener metadatos asociados a obras musicales y compositores, procesar las respuestas obtenidas y almacenarlas utilizando las tablas assets y assets_history provistas.
+## Descripción
 
-Los datos se obtendrán mediante requests HTTP a páginas públicas de IMSLP y/o mediante consultas a la API MediaWiki utilizada internamente por el sitio. A partir de esto, se obtendrá información (metadatos) relacionada con obras musicales, compositores y partituras en formato JSON.
-La aplicación procesará dichos datos utilizando técnicas de parsing y scraping mediante BeautifulSoup, permitiendo extraer información relevante del contenido obtenido.
+Este worker está creado con el objetivo de consumir información pública del sitio **IMSLP (International Music Score Library Project)** para obtener metadatos asociados a obras musicales y compositores, procesar las respuestas obtenidas y almacenarlas en una base de datos utilizando las tablas **assets** y **assets_history** provistas.
 
-Los datos recuperados serán almacenados en la tabla assets, y el mapeo de campos sería el siguiente:
+La obtención de los datos se realizará mediante consultas **HTTP GET** a la **MediaWiki Action API** utilizada por IMSLP. La API devuelve la información en formato **JSON**, la cual será procesada para extraer los metadatos relevantes de cada obra o compositor. La API de MediaWiki permite realizar consultas públicas de solo lectura sin necesidad de autenticación para este tipo de información.
 
-asset_uri --> URL de la obra o compositor en IMSLP
+Los datos obtenidos serán almacenados en la tabla **assets**, realizando el siguiente mapeo:
 
-title --> título de la obra musical
+| Campo assets | Campo IMSLP                                                                    |
+| ------------ | ------------------------------------------------------------------------------ |
+| asset_uri    | URL pública de la página de la obra o compositor                               |
+| title        | Título de la obra                                                              |
+| entity       | Nombre del compositor                                                          |
+| provider     | IMSLP                                                                          |
+| meta_payload | JSON completo devuelto por la API, incluyendo todos los metadatos disponibles. |
 
-entity --> compositor o nombre de la obra
+## Funcionamiento
 
-provider --> IMSLP
+El worker recibirá como parámetro el nombre de una obra o compositor.
 
-meta_payload --> JSON o estructura completa obtenida desde IMSLP (además de los mencionados, también pueden incluirse descripción, instrumentación, opus, género musical, fecha de composición, categorías, enlaces de descarga, etc).
+Con dicho valor realizará una consulta **GET** al endpoint de búsqueda de MediaWiki:
 
-La aplicación funcionará realizando consultas GET sobre páginas públicas de IMSLP, utilizando parámetros de búsqueda asociados al nombre de una obra o compositor.
-En caso de utilizar la API MediaWiki de IMSLP, se accederá a endpoints públicos que devuelven información estructurada en formato JSON.
+```text
+https://imslp.org/api.php?action=query&list=search&srsearch=<consulta>&format=json
+```
 
-La documentación de IMSLP y MediaWiki especifica que gran parte de la información pública puede ser consultada sin autenticación, por lo que no será necesario utilizar tokens, logins ni otros métodos de autenticación para acceder a contenido público.
+La respuesta contiene la lista de páginas que coinciden con el criterio de búsqueda. Para cada resultado obtenido se realizará una segunda consulta para recuperar la información completa de la página utilizando su identificador o título.
 
-Documentación:
+Posteriormente se obtendrá el contenido y los metadatos mediante una consulta similar a:
 
-https://imslp.org/
+```text
+https://imslp.org/api.php?action=query&prop=info|revisions&titles=<titulo>&format=json
+```
 
-https://www.mediawiki.org/wiki/API:Main_page
+La información devuelta por la API será procesada y almacenada en la base de datos.
+
+## Documentación
+
+IMSLP utiliza **MediaWiki**, por lo que expone la **MediaWiki Action API**, una interfaz HTTP que permite consultar el contenido del sitio mediante solicitudes GET o POST. Las operaciones de lectura utilizan principalmente el parámetro `action=query`, el cual permite obtener información sobre páginas, búsquedas, categorías y metadatos. Las respuestas pueden solicitarse en distintos formatos, siendo **JSON** el recomendado para el desarrollo de aplicaciones.
+
+Para este proyecto se utilizarán principalmente los siguientes módulos:
+
+### Buscar una obra o compositor
+
+```text
+GET https://imslp.org/api.php?action=query&list=search&srsearch=<consulta>&format=json
+```
+
+**Parámetros**
+
+* `action=query`: ejecuta una consulta sobre el wiki.
+* `list=search`: realiza una búsqueda de páginas.
+* `srsearch`: texto a buscar.
+* `format=json`: devuelve la respuesta en formato JSON.
+
+**Respuesta**
+
+Devuelve una lista de resultados que incluye, entre otros, el identificador de la página (`pageid`), el título (`title`) y un fragmento descriptivo (`snippet`).
+
+---
+
+### Obtener información de una página
+
+```text
+GET https://imslp.org/api.php?action=query&prop=info|revisions&titles=<titulo>&format=json
+```
+
+**Parámetros**
+
+* `prop=info`: obtiene información general de la página.
+* `prop=revisions`: obtiene el contenido o las revisiones de la página.
+* `titles`: título de la obra o compositor.
+* `format=json`: respuesta en formato JSON.
+
+**Respuesta**
+
+La API devuelve la información estructurada de la página consultada, incluyendo el título, identificadores, URL canónica y demás propiedades disponibles para ser procesadas por el worker.
+
+## Referencias
+
+* IMSLP: https://imslp.org/
+* MediaWiki Action API: https://www.mediawiki.org/wiki/API:Main_page
+* API de IMSLP: https://imslp.org/api.php?action=help
