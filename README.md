@@ -2,78 +2,127 @@
 
 ## Descripción
 
-Este worker está creado con el objetivo de consumir información pública del sitio **IMSLP (International Music Score Library Project)** para obtener metadatos asociados a obras musicales y compositores, procesar las respuestas obtenidas y almacenarlas en una base de datos utilizando las tablas **assets** y **assets_history** provistas.
+Este worker está creado con el objetivo de consumir información pública del sitio **IMSLP (International Music Score Library Project)** para obtener metadatos asociados a obras musicales y compositores, procesar las respuestas obtenidas en formato **JSON** y almacenarlas utilizando las tablas **assets** y **assets_history**. 
 
-La obtención de los datos se realizará mediante consultas **HTTP GET** a la **MediaWiki Action API** utilizada por IMSLP. La API devuelve la información en formato **JSON**, la cual será procesada para extraer los metadatos relevantes de cada obra o compositor. La API de MediaWiki permite realizar consultas públicas de solo lectura sin necesidad de autenticación para este tipo de información.
+La obtención de los datos se realizará mediante consultas **HTTP GET** a la **MediaWiki Action API** utilizada por IMSLP. La API devuelve información estructurada en formato JSON, la cual será procesada para extraer los metadatos correspondientes a cada obra o compositor.
 
 Los datos obtenidos serán almacenados en la tabla **assets**, realizando el siguiente mapeo:
 
-| Campo assets | Campo IMSLP                                                                    |
-| ------------ | ------------------------------------------------------------------------------ |
-| asset_uri    | URL pública de la página de la obra o compositor                               |
-| title        | Título de la obra                                                              |
-| entity       | Nombre del compositor                                                          |
-| provider     | IMSLP                                                                          |
-| meta_payload | JSON completo devuelto por la API, incluyendo todos los metadatos disponibles. |
+| Campo (assets) | Campo IMSLP                                                                    |
+| -------------- | ------------------------------------------------------------------------------ |
+| asset_uri      | URL pública de la obra o compositor                                            |
+| title          | Título de la obra                                                              |
+| entity         | Nombre del compositor                                                          |
+| provider       | IMSLP                                                                          |
+| meta_payload   | JSON completo devuelto por la API, incluyendo todos los metadatos disponibles. |
+
+---
 
 ## Funcionamiento
 
-El worker recibirá como parámetro el nombre de una obra o compositor.
+El worker recibirá como parámetro el nombre de una obra musical o compositor desde la línea de comandos.
 
-Con dicho valor realizará una consulta **GET** al endpoint de búsqueda de MediaWiki:
+Con dicho parámetro realizará una consulta **GET** al endpoint de búsqueda de la MediaWiki Action API.
 
-```text
-https://imslp.org/api.php?action=query&list=search&srsearch=<consulta>&format=json
 ```
-
-La respuesta contiene la lista de páginas que coinciden con el criterio de búsqueda. Para cada resultado obtenido se realizará una segunda consulta para recuperar la información completa de la página utilizando su identificador o título.
-
-Posteriormente se obtendrá el contenido y los metadatos mediante una consulta similar a:
-
-```text
-https://imslp.org/api.php?action=query&prop=info|revisions&titles=<titulo>&format=json
-```
-
-La información devuelta por la API será procesada y almacenada en la base de datos.
-
-## Documentación
-
-IMSLP utiliza **MediaWiki**, por lo que expone la **MediaWiki Action API**, una interfaz HTTP que permite consultar el contenido del sitio mediante solicitudes GET o POST. Las operaciones de lectura utilizan principalmente el parámetro `action=query`, el cual permite obtener información sobre páginas, búsquedas, categorías y metadatos. Las respuestas pueden solicitarse en distintos formatos, siendo **JSON** el recomendado para el desarrollo de aplicaciones.
-
-Para este proyecto se utilizarán principalmente los siguientes módulos:
-
-### Buscar una obra o compositor
-
-```text
 GET https://imslp.org/api.php?action=query&list=search&srsearch=<consulta>&format=json
 ```
 
-**Parámetros**
+La respuesta contendrá una lista de páginas que coincidan con el criterio de búsqueda. A partir del título obtenido se realizará una segunda consulta para recuperar la información correspondiente a la obra o compositor seleccionado.
 
-* `action=query`: ejecuta una consulta sobre el wiki.
-* `list=search`: realiza una búsqueda de páginas.
-* `srsearch`: texto a buscar.
-* `format=json`: devuelve la respuesta en formato JSON.
+```
+GET https://imslp.org/api.php?action=query&prop=info|revisions&titles=<titulo>&format=json
+```
 
-**Respuesta**
+Finalmente, el worker procesará la respuesta obtenida y almacenará los metadatos correspondientes en la tabla **assets**.
 
-Devuelve una lista de resultados que incluye, entre otros, el identificador de la página (`pageid`), el título (`title`) y un fragmento descriptivo (`snippet`).
+---
+
+## Uso
+
+El worker podrá ejecutarse desde línea de comandos utilizando el siguiente formato:
+
+```bash
+api-client-IMSLP "<obra o compositor>"
+```
+
+### Ejemplos
+
+```bash
+api-client-IMSLP "Ludwig van Beethoven"
+```
+
+```bash
+api-client-IMSLP "Moonlight Sonata"
+```
+
+El parámetro recibido será utilizado para realizar la búsqueda sobre IMSLP y obtener los metadatos asociados.
+
+---
+
+## Documentación
+
+IMSLP utiliza **MediaWiki**, por lo que expone la **MediaWiki Action API**, una interfaz HTTP que permite acceder al contenido del sitio mediante solicitudes GET o POST.
+
+Para este proyecto se utilizará el módulo **query**, el cual permite realizar búsquedas de páginas y recuperar información de las mismas.
+
+### Búsqueda de una obra o compositor
+
+```
+GET https://imslp.org/api.php?action=query&list=search&srsearch=<consulta>&format=json
+```
+
+#### Parámetros
+
+| Parámetro    | Descripción                              |
+| ------------ | ---------------------------------------- |
+| action=query | Ejecuta una consulta sobre el wiki.      |
+| list=search  | Realiza una búsqueda de páginas.         |
+| srsearch     | Nombre de la obra o compositor a buscar. |
+| format=json  | Devuelve la respuesta en formato JSON.   |
+
+#### Respuesta
+
+La API devuelve un objeto JSON que contiene la lista de resultados encontrados. Cada resultado incluye, entre otros, los siguientes campos:
+
+* pageid
+* title
+* snippet
+
+El campo **title** será utilizado posteriormente para obtener la información detallada de la página.
 
 ---
 
 ### Obtener información de una página
 
-```text
+```
 GET https://imslp.org/api.php?action=query&prop=info|revisions&titles=<titulo>&format=json
 ```
 
-**Parámetros**
+#### Parámetros
 
-* `prop=info`: obtiene información general de la página.
-* `prop=revisions`: obtiene el contenido o las revisiones de la página.
-* `titles`: título de la obra o compositor.
-* `format=json`: respuesta en formato JSON.
+| Parámetro      | Descripción                                |
+| -------------- | ------------------------------------------ |
+| prop=info      | Obtiene información general de la página.  |
+| prop=revisions | Obtiene el contenido asociado a la página. |
+| titles         | Título de la obra o compositor.            |
+| format=json    | Devuelve la respuesta en formato JSON.     |
 
-**Respuesta**
+#### Respuesta
 
-La API devuelve la información estructurada de la página consultada, incluyendo el título, identificadores, URL canónica y demás propiedades disponibles para ser procesadas por el worker.
+La API devuelve un objeto JSON con la información correspondiente a la página consultada, incluyendo su título, identificador, URL y demás metadatos disponibles. El contenido completo de la respuesta será almacenado dentro del campo **meta_payload**.
+
+---
+
+## Manejo de errores
+
+El worker contemplará las siguientes situaciones:
+
+* No se recibe un parámetro por línea de comandos.
+* La búsqueda no devuelve resultados para la obra o compositor indicado.
+* La API responde con un código de error HTTP (4xx o 5xx).
+* Se produce un error de conexión o timeout durante la consulta.
+* La respuesta recibida no posee el formato JSON esperado.
+* Ocurre un error durante el procesamiento o almacenamiento de los metadatos.
+
+En cualquiera de estos casos el worker informará el error correspondiente y finalizará la ejecución sin almacenar información inconsistente.
