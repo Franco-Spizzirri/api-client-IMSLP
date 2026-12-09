@@ -48,24 +48,24 @@ No utiliza `libcurl` ni parsers externos. Quedan dentro de la `glibc` o son impl
 
 ## Compilación y uso
 
-    make                                  # genera ./imslp_client
-    ./imslp_client --init-db              # crea las tablas (una sola vez)
-    ./imslp_client "Moonlight Sonata"
+    make                                  # genera ./api-client-IMSLP
+    ./api-client-IMSLP --init-db          # crea las tablas (una sola vez)
+    ./api-client-IMSLP "Moonlight Sonata"
 
 Otros objetivos del `Makefile`:
 
     make test        # tests locales de unidad e integración, sin internet
     make test-red    # pruebas con conexión real a imslp.org:443 (requiere internet)
-    make clean       # borra build/ y ./imslp_client
+    make clean       # borra build/ y ./api-client-IMSLP
 
 ### Comandos CLI
 
 | Comando | Descripción |
 | :--- | :--- |
-| `./imslp_client "<obra o compositor>"` | Busca en IMSLP, obtiene la metadata de la página coincidente, la valida, la guarda y versiona si cambió el recurso. |
-| `./imslp_client --init-db` | Crea las tablas `assets` y `assets_history` si no existen. |
-| `./imslp_client --db <ruta> ...` | Usa otra base de datos. Por defecto, `db/redes2.db`. |
-| `./imslp_client --help` | Muestra la ayuda de uso. |
+| `./api-client-IMSLP "<obra o compositor>"` | Busca en IMSLP, obtiene la metadata de la página coincidente, la valida, la guarda y versiona si cambió el recurso. |
+| `./api-client-IMSLP --init-db` | Crea las tablas `assets` y `assets_history` si no existen. |
+| `./api-client-IMSLP --db <ruta> ...` | Usa otra base de datos. Por defecto, `db/redes2.db`. |
+| `./api-client-IMSLP --help` | Muestra la ayuda de uso. |
 
 ### Ejemplos
 
@@ -78,7 +78,7 @@ Otros objetivos del `Makefile`:
 
 El worker recibirá como parámetro el nombre de una obra musical o compositor desde la línea de comandos y ejecutará el siguiente flujo:
 
-    ./imslp_client "<consulta>"
+    ./api-client-IMSLP "<consulta>"
             │
             ▼
     Validar argumento CLI (no vacío, URL-encode)
@@ -167,15 +167,15 @@ La respuesta validada y podada se proyecta sobre el esquema oficial de la tabla 
 
 ## Documentación de la API externa (IMSLP / MediaWiki Action API)
 
-IMSLP utiliza **MediaWiki**, por lo que expone la **MediaWiki Action API** (`/api.php`), una interfaz HTTP pública de solo lectura que permite acceder al contenido del sitio mediante solicitudes `GET`. Documentación oficial: [https://www.mediawiki.org/wiki/API:Query](https://www.mediawiki.org/wiki/API:Query).
+IMSLP utiliza **MediaWiki**, por lo que expone la **MediaWiki Action API** (`/api.php`), una interfaz HTTP pública de solo lectura que permite acceder al contenido del sitio mediante solicitudes `GET`. Documentación oficial: https://www.mediawiki.org/wiki/API:Query.
 
-* **Endpoint base:** `GET [https://imslp.org/api.php](https://imslp.org/api.php)`
+* **Endpoint base:** `GET https://imslp.org/api.php`
 * **Autenticación:** No requiere API Key ni OAuth 2.0.
 * **Política de `User-Agent`:** MediaWiki exige enviar un header `User-Agent` identificable en cada request (ej. `User-Agent: api-client-IMSLP/1.0 (Redes2-Client)`). Las consultas sin este encabezado son rechazadas con HTTP `403 Forbidden`.
 
 ### 1. Búsqueda de una obra o compositor
 
-    GET [https://imslp.org/api.php?action=query&list=search&srsearch=](https://imslp.org/api.php?action=query&list=search&srsearch=)<consulta>&format=json
+    GET https://imslp.org/api.php?action=query&list=search&srsearch=<consulta>&format=json
 
 #### Parámetros
 
@@ -196,7 +196,7 @@ La API devuelve un objeto JSON con el arreglo `query.search`. Cada elemento incl
 
 ### 2. Obtener información de una página
 
-    GET [https://imslp.org/api.php?action=query&prop=info](https://imslp.org/api.php?action=query&prop=info)|revisions&inprop=url&rvprop=content&rvslots=main&titles=<titulo>&format=json
+    GET https://imslp.org/api.php?action=query&prop=info|revisions&inprop=url&rvprop=content&rvslots=main&titles=<titulo>&format=json
 
 #### Parámetros
 
@@ -269,7 +269,7 @@ Sin frameworks externos: mediante una macro propia `CHECK` (`tests/check.h`) que
     ├── README.md
     ├── Contrato.md
     ├── Workplan.md
-    ├── .gitignore              # excluye build/, imslp_client y *.db
+    ├── .gitignore              # excluye build/, api-client-IMSLP y *.db
     ├── db/
     │   └── schema.sql          # DDL oficial de assets y assets_history
     ├── src/
