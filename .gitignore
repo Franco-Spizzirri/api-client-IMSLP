@@ -1,0 +1,14 @@
+# Binarios y objetos compilados
+api-client-IMSLP
+build/
+*.o
+
+# Bases de datos SQLite locales y de prueba
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Archivos temporales del editor o prototipos
+prototipo_imslp.py
+.vscode/
