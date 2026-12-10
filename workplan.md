@@ -16,7 +16,7 @@
 | **4. Validación JSON (`cJSON`)** | Implementación del parser/validador de schema obligatorio, detección de entidad (`work` / `composer`) y serialización de `meta_payload`. | `src/schema.c` | 11/12/2026 | Completado |
 | **5. Persistencia e Historial (`SQLite3`)** | Implementación de acceso a SQLite con `PRAGMA foreign_keys = ON`, búsqueda por `asset_uri`, `INSERT`, comparación y transacción de `assets_history`. | `src/db.c` | 12/12/2026 | Completado |
 | **6. Testing y Verificación** | Desarrollo de tests unitarios en C y script de integración offline con fixtures (`make test`), validando todos los códigos de salida (`0` a `5`). | `tests/run_tests.sh`, `tests/unit/*.c` | 13/12/2026 | En Ejecución |
-| **7. Documentación y Evidencias** | Ejecución contra la API real de IMSLP, captura de salidas de consola y consultas SQL de verificación (`assets` y `assets_history`). | `Documentacion/01-BDD.md` .. `04-Evidencias.md` | 14/12/2026 | Pendiente |
+| **7. Documentación y Evidencias** | Ejecución contra la API real de IMSLP, captura de salidas de consola y consultas SQL de verificación (`assets` y `assets_history`). | `Documentacion/01-BDD.md` .. `04-Evidencias.md` | 14/12/2026 | Completado |
 
 ---
 
