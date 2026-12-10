@@ -1,0 +1,23 @@
+{
+  "query": {
+    "pages": {
+      "66493": {
+        "pageid": 66493,
+        "ns": 0,
+        "title": "Moonlight sonata",
+        "touched": "2026-12-10T23:59:59Z",
+        "lastrevid": 789543,
+        "counter": "",
+        "length": 68,
+        "redirect": "",
+        "fullurl": "//imslp.org/wiki/Moonlight_sonata",
+        "editurl": "//imslp.org/index.php?title=Moonlight_sonata&action=edit",
+        "revisions": [
+          {
+            "*": "#REDIRECT [[Piano Sonata No.14, Op.27 No.2 (Beethoven, Ludwig van)]]"
+          }
+        ]
+      }
+    }
+  }
+}
