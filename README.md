@@ -92,9 +92,10 @@ IMSLP utiliza **MediaWiki**, por lo que expone su interfaz pública de solo lect
 
 ### Paso 1 — Endpoint de búsqueda
 
-    GET https://imslp.org/api.php?action=query&list=search&srsearch=<consulta>&format=json
+    GET https://imslp.org/api.php?action=query&list=search&srsearch=<consulta>&srnamespace=0|14&format=json
 
-`<consulta>` es el nombre de la obra o compositor codificado con URL-encoding (`curl_easy_escape`). De la respuesta se extrae `query.search[0].title` para alimentar la segunda consulta. Si `query.search` viene vacío, el worker termina con código `4`.
+`<consulta>` es el nombre de la obra o compositor codificado con URL-encoding (`curl_easy_escape`). Se incluye `srnamespace=0|14` para abarcar tanto obras (`ns=0`) como páginas de categoría de compositores (`ns=14`). De la respuesta se extrae `query.search[0].title` para alimentar la segunda consulta. Si `query.search` viene vacío, el worker termina con código `4`.
+`query.search[0].title` para alimentar la segunda consulta. Si `query.search` viene vacío, el worker termina con código `4`.
 
 ### Paso 2 — Endpoint de metadatos de la página
 
@@ -162,7 +163,7 @@ Si el formato de la API cambia y el schema obligatorio no se cumple, el worker t
 
 | Campo | Valor |
 | :--- | :--- |
-| `asset_uri` | `query.pages.<id>.fullurl` (ej. `https://imslp.org/wiki/Piano_Sonata_No.14,_Op.27_No.2_(Beethoven,_Ludwig_van)`) |
+| `asset_uri` | `query.pages.<id>.fullurl` normalizada con esquema `https:` (ej. `https://imslp.org/wiki/Moonlight_sonata`) |
 | `title` | `query.pages.<id>.title` (título de la obra o categoría del compositor) |
 | `entity` | `"composer"` si `ns == 14` (o `title` empieza con `"Category:"`), `"work"` si `ns == 0` |
 | `provider` | `"imslp"` (constante) |
