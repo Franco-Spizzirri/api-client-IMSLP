@@ -1,143 +1,145 @@
 # api-client-IMSLP
 
-## Cliente en C para consumir la MediaWiki Action API de IMSLP (metadata pública)
+Cliente worker de línea de comandos, escrito en **C**, que consume la **MediaWiki Action API** pública de **IMSLP (International Music Score Library Project / Petrucci Music Library)** y persiste los metadatos de obras musicales y compositores en una base de datos **SQLite**.
 
-### Autor: Franco Spizzirri
+Proyecto educativo para la materia **Redes de las Computadoras II**. Actúa únicamente como consumidor de información pública y no modifica el contenido de IMSLP.
+
+> El compromiso formal de lo que hace (y no hace) la aplicación está en `Contrato.md`. Los hitos y fechas están en `Workplan.md`.
 
 ---
 
-## Descripción
+## Objetivo
 
-Este worker (proceso de línea de comandos) está escrito en **C** con el objetivo de consumir información pública del sitio **IMSLP (International Music Score Library Project / Petrucci Music Library)** para obtener metadatos asociados a obras musicales y compositores, procesar las respuestas obtenidas en formato **JSON** y almacenarlas en una base de datos **SQLite** utilizando las tablas `assets` y `assets_history`.
+Construir un worker capaz de:
 
-La comunicación con la **MediaWiki Action API** de IMSLP se implementa a bajo nivel mediante **sockets TCP (`glibc`)**, cifrado **TLS (`OpenSSL`)** sobre el puerto `443` y peticiones **HTTP/1.1 GET** propias, sin utilizar clientes de alto nivel como `libcurl`.
+* Consumir una API pública externa por HTTPS (`imslp.org`).
+* Procesar y validar respuestas en formato JSON.
+* Almacenar metadatos de forma persistente en una base SQL (`assets`).
+* Conservar el historial de cambios de cada recurso (`assets_history`).
 
-El recurso externo se almacena de forma polimórfica (`meta_payload` en formato JSON) bajo el esquema fijo de tablas definido por la cátedra, detectando cambios en el recurso mediante digests **SHA-256** calculados en memoria para mantener el historial en `assets_history`.
+El proveedor asignado es **IMSLP** (MediaWiki Action API). El proyecto emula un sistema liviano de persistencia tipo *"second brain"*, capaz de agregar fuentes externas y heterogéneas bajo un modelo de almacenamiento común (`assets`).
 
 ---
 
 ## Dependencias
 
-Aparte de la `glibc`, el proyecto usa únicamente dos librerías externas:
+Además de la biblioteca estándar de C (`glibc`), el proyecto usa:
 
-| Librería | Para qué se usa |
-| :--- | :--- |
-| **OpenSSL** (`libssl`, `libcrypto`) | Canal seguro TLS 1.2/1.3 sobre el socket TCP (`imslp.org:443`) y cálculo SHA-256 en memoria para comparar payloads |
-| **SQLite3** (`libsqlite3`) | Persistencia transaccional en un archivo `.db` |
+| Librería | Uso | Paquete (Debian/Ubuntu) |
+| :--- | :--- | :--- |
+| `libcurl` | Cliente HTTPS (consultas GET, URL-encoding y header `User-Agent`) | `libcurl4-openssl-dev` |
+| `cJSON` | Parseo, validación y serialización de JSON | `libcjson-dev` |
+| `SQLite3` | Base de datos embebida | `libsqlite3-dev` |
 
-No utiliza `libcurl` ni parsers externos. Quedan dentro de la `glibc` o son implementación propia:
+### Requisitos previos
 
-* **Sockets TCP** (`socket`, `connect`, `setsockopt` para timeouts) y **resolución DNS** (`getaddrinfo`): `glibc`.
-* **Armado y lectura de HTTP/1.1** (incluyendo manejo de `Transfer-Encoding: chunked`, redirecciones y header `User-Agent`): código propio (`src/http.c`), sobre el canal cifrado que abre `src/tls.c`.
-* **Parser/serializador JSON, validación del schema fijo y poda**: código propio (`src/json.c`, `src/schema.c`).
+* Linux (desarrollado y probado en Ubuntu/Debian o WSL).
+* Compilador `gcc` con soporte GNU11 y `make`.
+* Las tres librerías de la tabla anterior.
+* Conexión a internet para consultas reales (los tests offline no la necesitan).
+* Opcional: `sqlite3` (cliente de consola) para inspeccionar la base.
 
----
-
-## Requisitos previos
-
-* Linux, o WSL en Windows.
-* Compilador `gcc` y `make`.
-* Paquetes de desarrollo (Debian/Ubuntu):
-
-    sudo apt install build-essential libssl-dev libsqlite3-dev
-
-* Salida a internet por el puerto `443` hacia `imslp.org`.
-* Opcional: la CLI `sqlite3` para inspeccionar la base de datos.
+    sudo apt install build-essential libcurl4-openssl-dev libcjson-dev libsqlite3-dev sqlite3
 
 ---
 
 ## Compilación y uso
 
-    make                                  # genera ./api-client-IMSLP
-    ./api-client-IMSLP --init-db          # crea las tablas (una sola vez)
+    make          # compila y genera ./api-client-IMSLP
+    make test     # ejecuta los tests
+    make clean    # borra binarios y objetos
+
+### Ejemplos de ejecución
+
     ./api-client-IMSLP "Moonlight Sonata"
-
-Otros objetivos del `Makefile`:
-
-    make test        # tests locales de unidad e integración, sin internet
-    make test-red    # pruebas con conexión real a imslp.org:443 (requiere internet)
-    make clean       # borra build/ y ./api-client-IMSLP
-
-### Comandos CLI
-
-| Comando | Descripción |
-| :--- | :--- |
-| `./api-client-IMSLP "<obra o compositor>"` | Busca en IMSLP, obtiene la metadata de la página coincidente, la valida, la guarda y versiona si cambió el recurso. |
-| `./api-client-IMSLP --init-db` | Crea las tablas `assets` y `assets_history` si no existen. |
-| `./api-client-IMSLP --db <ruta> ...` | Usa otra base de datos. Por defecto, `db/redes2.db`. |
-| `./api-client-IMSLP --help` | Muestra la ayuda de uso. |
-
-### Ejemplos
-
     ./api-client-IMSLP "Ludwig van Beethoven"
-    ./api-client-IMSLP "Moonlight Sonata"
+    ./api-client-IMSLP --ingest batch.json
+    ./api-client-IMSLP --db mi_base.db -v "Moonlight Sonata"
+    ./api-client-IMSLP --from-file tests/fixtures/ok_page.json "Moonlight Sonata"
 
----
+### Comandos y opciones
 
-## Funcionamiento
-
-El worker recibirá como parámetro el nombre de una obra musical o compositor desde la línea de comandos y ejecutará el siguiente flujo:
-
-    ./api-client-IMSLP "<consulta>"
-            │
-            ▼
-    Validar argumento CLI (no vacío, URL-encode)
-            │
-            ▼
-    Socket TCP a imslp.org:443  →  handshake TLS (OpenSSL)
-            │
-            ▼
-    Paso 1: GET /api.php?action=query&list=search&srsearch=<consulta>&format=json
-            │
-            ├── sin resultados o error HTTP → mensaje claro y salida controlada
-            └── toma query.search[0].title
-                    │
-                    ▼
-    Paso 2: GET /api.php?action=query&prop=info|revisions&inprop=url&rvprop=content&rvslots=main&titles=<title>&format=json
-            │
-            ├── error HTTP (4xx/5xx) → mensaje claro y salida controlada
-            └── 200 OK → parsear JSON
-                    │
-                    ▼
-            Validar contra el schema fijo de MediaWiki
-            ├── falta campo obligatorio o tipo incorrecto → error controlado (exit 5), no guarda nada
-            └── campos desconocidos → se podan (se informa por consola)
-                    │
-                    ▼
-            Calcular SHA-256 del payload validado en memoria
-                    │
-                    ▼
-            ¿Existe asset_uri en la base?
-            ├── No → INSERT en assets
-            ├── Sí, mismo hash que el meta_payload guardado → UPDATE de updated_at en assets
-            └── Sí, distinto hash → copiar meta_payload previo a assets_history y luego UPDATE en assets
-
----
-
-## Mapeo a la base de datos
-
-La respuesta validada y podada se proyecta sobre el esquema oficial de la tabla `assets`:
-
-| Campo (`assets`) | Origen / Campo IMSLP |
+| Opción | Descripción |
 | :--- | :--- |
-| `asset_uri` | URL pública canónica de la obra o compositor (`query.pages.<id>.fullurl`) |
-| `title` | Título de la obra o compositor en IMSLP (`query.pages.<id>.title`) |
-| `entity` | Tipo de entidad (`"composer"` si `ns == 14` / `"Category:"`, o `"work"` si `ns == 0`) |
-| `provider` | `"imslp"` (constante) |
-| `created_at` | Gestionado por SQLite (`DEFAULT CURRENT_TIMESTAMP`) al insertar |
-| `updated_at` | `DEFAULT CURRENT_TIMESTAMP` al insertar; actualizado explícitamente en cada `UPDATE` |
-| `meta_payload` | JSON validado y podado devuelto por la API con los metadatos de la página |
+| `<consulta>` | Nombre de la obra musical o compositor a buscar en IMSLP. |
+| `--ingest <archivo.json>` | Procesa en lote una lista JSON de obras/compositores a consultar. |
+| `--db <ruta>` | Base SQLite (por defecto `db/imslp.db`). |
+| `--from-file <ruta>` | Usa un JSON local en lugar de la red (tests offline). |
+| `-v`, `--verbose` | Salida detallada paso a paso. |
+| `-h`, `--help` | Muestra la ayuda de uso. |
 
-### Versionado en `assets_history`
+### Códigos de salida
 
-* `assets.meta_payload` conserva **siempre el JSON vigente** del recurso (ya validado y podado).
-* Para mantener intactas las columnas del esquema oficial definido por la cátedra, la detección de cambios se realiza **en memoria**: al consultar un `asset_uri` ya existente, el cliente calcula el digest **SHA-256** (mediante `libcrypto` de OpenSSL) tanto del `meta_payload` almacenado actualmente en `assets` como del nuevo payload normalizado:
-  * **Digest igual** → el recurso no sufrió modificaciones. Solo se actualiza `updated_at` en `assets` sin generar historial.
-  * **Digest distinto** → hubo cambios en los metadatos o en la estructura del recurso. Dentro de una misma transacción (`BEGIN` / `COMMIT`), se inserta el `meta_payload` anterior en `assets_history.history_payload` y luego se actualiza `assets` (`title`, `meta_payload` y `updated_at`).
+| Código | Significado |
+| :--- | :--- |
+| `0` | Éxito (recurso creado, actualizado con historial o sin cambios). |
+| `1` | Uso incorrecto o entrada inválida (argumento vacío, archivo `--ingest` inválido o flags desconocidos). |
+| `2` | Error de red, timeout o código HTTP distinto de `200`. |
+| `3` | Respuesta inválida (JSON mal formado o schema obligatorio no cumplido). |
+| `4` | Obra o compositor no encontrado en IMSLP (`query.search` vacío o página `"-1"`). |
+| `5` | Error de base de datos SQLite. |
 
-### Schema SQL (`db/schema.sql`)
+En cualquier caso de error (código distinto de `0`), el worker informa por `stderr` y finaliza sin escribir datos inconsistentes en la base.
 
-    PRAGMA foreign_keys = ON;
+---
+
+## Contrato de la API
+
+IMSLP utiliza **MediaWiki**, por lo que expone su interfaz pública de solo lectura en `https://imslp.org/api.php`. Documentación oficial: https://www.mediawiki.org/wiki/API:Query.
+
+* **Autenticación:** Pública y anónima (no requiere API Key ni OAuth 2.0).
+* **Política de `User-Agent`:** MediaWiki exige enviar un header `User-Agent` identificable en cada request (`User-Agent: api-client-IMSLP/1.0 (Redes2-Client)`). Sin este encabezado, el servidor devuelve `403 Forbidden`.
+
+### Paso 1 — Endpoint de búsqueda
+
+    GET https://imslp.org/api.php?action=query&list=search&srsearch=<consulta>&format=json
+
+`<consulta>` es el nombre de la obra o compositor codificado con URL-encoding (`curl_easy_escape`). De la respuesta se extrae `query.search[0].title` para alimentar la segunda consulta. Si `query.search` viene vacío, el worker termina con código `4`.
+
+### Paso 2 — Endpoint de metadatos de la página
+
+    GET https://imslp.org/api.php?action=query&prop=info|revisions&inprop=url&rvprop=content&rvslots=main&titles=<titulo>&format=json
+
+**Respuesta esperada (resumida):**
+
+    {
+      "batchcomplete": "",
+      "query": {
+        "pages": {
+          "14825": {
+            "pageid": 14825,
+            "ns": 0,
+            "title": "Piano Sonata No.14, Op.27 No.2 (Beethoven, Ludwig van)",
+            "fullurl": "https://imslp.org/wiki/Piano_Sonata_No.14,_Op.27_No.2_(Beethoven,_Ludwig_van)",
+            "touched": "2026-09-12T18:40:11Z",
+            "lastrevid": 4129850,
+            "revisions": [
+              {
+                "slots": {
+                  "main": {
+                    "*": "{{#fte:imslppage ... |Composer=Beethoven, Ludwig van ...}}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+
+### Schema validado
+
+En MediaWiki, `query.pages` es un objeto diccionario cuya clave dinámica es el `<pageid>` en formato string. El worker accede al primer nodo hijo de `query.pages` y valida:
+
+* **Obligatorios:** `query` (objeto), `query.pages` (objeto no vacío y sin clave `"-1"`), `pageid` (entero), `title` (cadena) y `fullurl` (cadena).
+* **Opcionales conocidos:** `ns`, `touched`, `lastrevid`, `canonicalurl`, `editurl`, `revisions`. Si están presentes, deben tener el tipo JSON correcto.
+* **Campos desconocidos:** Se conservan en el objeto JSON (polimorfismo) y se avisa en modo `--verbose`.
+
+Si el formato de la API cambia y el schema obligatorio no se cumple, el worker termina con código `3`, informa el error y **no escribe nada** en la base.
+
+---
+
+## Modelo de persistencia
 
     CREATE TABLE IF NOT EXISTS assets (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -158,139 +160,94 @@ La respuesta validada y podada se proyecta sobre el esquema oficial de la tabla 
         FOREIGN KEY (asset_id) REFERENCES assets (id) ON DELETE CASCADE
     );
 
-    CREATE INDEX IF NOT EXISTS idx_assets_history_asset_id
-    ON assets_history(asset_id);
-
-> **Nota de implementación SQLite:** Aunque el DDL mantiene intactas las tablas base de la cátedra, el cliente ejecuta `PRAGMA foreign_keys = ON;` al abrir cada conexión (ya que SQLite lo desactiva por defecto) y valida previamente en C que `meta_payload` sea JSON bien formado antes de ejecutar el `INSERT`/`UPDATE`.
-
----
-
-## Documentación de la API externa (IMSLP / MediaWiki Action API)
-
-IMSLP utiliza **MediaWiki**, por lo que expone la **MediaWiki Action API** (`/api.php`), una interfaz HTTP pública de solo lectura que permite acceder al contenido del sitio mediante solicitudes `GET`. Documentación oficial: https://www.mediawiki.org/wiki/API:Query.
-
-* **Endpoint base:** `GET https://imslp.org/api.php`
-* **Autenticación:** No requiere API Key ni OAuth 2.0.
-* **Política de `User-Agent`:** MediaWiki exige enviar un header `User-Agent` identificable en cada request (ej. `User-Agent: api-client-IMSLP/1.0 (Redes2-Client)`). Las consultas sin este encabezado son rechazadas con HTTP `403 Forbidden`.
-
-### 1. Búsqueda de una obra o compositor
-
-    GET https://imslp.org/api.php?action=query&list=search&srsearch=<consulta>&format=json
-
-#### Parámetros
-
-| Parámetro | Obligatorio | Descripción |
-| :--- | :--- | :--- |
-| `action=query` | Sí | Ejecuta una consulta de lectura sobre el wiki. |
-| `list=search` | Sí | Realiza una búsqueda de páginas por texto. |
-| `srsearch` | Sí | Nombre de la obra o compositor a buscar (URL-encoded). |
-| `format=json` | Sí | Devuelve la respuesta en formato JSON. |
-
-#### Respuesta
-
-La API devuelve un objeto JSON con el arreglo `query.search`. Cada elemento incluye:
-
-* `pageid` (number): identificador interno de la página.
-* `title` (string): título exacto de la página en IMSLP (utilizado en la segunda consulta).
-* `snippet` (string): fragmento coincidente de texto.
-
-### 2. Obtener información de una página
-
-    GET https://imslp.org/api.php?action=query&prop=info|revisions&inprop=url&rvprop=content&rvslots=main&titles=<titulo>&format=json
-
-#### Parámetros
-
-| Parámetro | Obligatorio | Descripción |
-| :--- | :--- | :--- |
-| `action=query` | Sí | Ejecuta una consulta sobre el wiki. |
-| `prop=info\|revisions` | Sí | Obtiene información general y revisiones de la página. |
-| `inprop=url` | Sí | Incluye `fullurl` y `canonicalurl` en la respuesta. |
-| `rvprop=content` | Sí | Devuelve el contenido wikitexto de la ficha. |
-| `rvslots=main` | Sí | Solicita el slot principal de contenido en MediaWiki. |
-| `titles` | Sí | Título exacto de la obra o compositor (URL-encoded). |
-| `format=json` | Sí | Devuelve la respuesta en formato JSON. |
-
-#### Respuesta y contrato de schema
-
-En MediaWiki, `query.pages` es un objeto diccionario cuya clave dinámica es el `pageid` numérico en formato string (ej. `"14825"`). El cliente valida el siguiente contrato antes de persistir:
-
-| Campo | Tipo | Condición | Descripción |
-| :--- | :--- | :--- | :--- |
-| `query` | object | **Obligatorio** | Contenedor principal de la respuesta. |
-| `query.pages` | object | **Obligatorio** | Mapa indexado por `<pageid>` (no debe contener clave `"-1"`). |
-| `query.pages.<id>.pageid` | number | **Obligatorio** | Identificador numérico único de la página. |
-| `query.pages.<id>.title` | string | **Obligatorio** | Título canónico de la obra o compositor. |
-| `query.pages.<id>.fullurl` | string | **Obligatorio** | URL pública completa (mapeada a `asset_uri`). |
-| `batchcomplete`, `ns`, `touched`, `lastrevid`, `canonicalurl`, `editurl`, `revisions` | varios | **Opcionales** | Metadatos complementarios y contenido wikitexto (`slots.main["*"]`). |
-
-#### Schema mutable y política ante cambios
-
-* **Polimorfismo:** La clave intermedia `<pageid>` cambia según el recurso consultado y los campos opcionales varían según si la página corresponde a una obra (`ns: 0`) o a una categoría de compositor (`ns: 14`).
-* **Falta un campo obligatorio o cambia su tipo:** el worker aborta con error controlado (`exit 5`) y no guarda nada.
-* **Aparecen campos desconocidos:** se podan antes de almacenar y se informa por consola.
-* **Aparece o desaparece un campo opcional:** es válido; modifica el payload serializado, cambia el digest SHA-256 en memoria y genera un registro histórico en `assets_history`.
-
----
-
-## Manejo de errores y códigos de salida
-
-El worker contempla las siguientes situaciones de error, informando por `stderr` y finalizando con un código de salida específico sin alterar la base de datos:
-
-| Código | Situación contemplada |
+| Campo | Valor |
 | :--- | :--- |
-| `0` | Ejecución completada correctamente. |
-| `2` | Uso incorrecto: no se recibe parámetro por línea de comandos, está vacío o los flags son inválidos. |
-| `3` | Error de red o TLS: fallo de resolución DNS, error de conexión TCP, timeout o certificado TLS inválido. |
-| `4` | La búsqueda no devuelve resultados para la obra o compositor indicado, o la API responde con código de error HTTP (`4xx` o `5xx`). |
-| `5` | La respuesta recibida no posee formato JSON válido, contiene un error de MediaWiki o incumple el schema fijo esperado. |
-| `6` | Error durante la apertura, validación (`PRAGMA foreign_keys = ON`) o escritura en SQLite (ej. tablas no inicializadas con `--init-db`). |
+| `asset_uri` | `query.pages.<id>.fullurl` (ej. `https://imslp.org/wiki/Piano_Sonata_No.14,_Op.27_No.2_(Beethoven,_Ludwig_van)`) |
+| `title` | `query.pages.<id>.title` (título de la obra o categoría del compositor) |
+| `entity` | `"composer"` si `ns == 14` (o `title` empieza con `"Category:"`), `"work"` si `ns == 0` |
+| `provider` | `"imslp"` (constante) |
+| `meta_payload` | Objeto de la página (`query.pages.<id>`) en JSON, tal como lo devolvió la API |
+| `history_payload` | `meta_payload` anterior a un cambio (snapshot) |
+
+> **Nota:** SQLite exige `PRAGMA foreign_keys = ON;` en cada conexión para que se respete la clave foránea; el worker lo activa al abrir la base. Para detectar cambios entre ejecuciones, compara el `meta_payload` serializado normalizado contra el almacenado en `assets`.
 
 ---
 
-## Modelo de tests
+## Flujo de la aplicación
 
-Sin frameworks externos: mediante una macro propia `CHECK` (`tests/check.h`) que reporta `ok - ...` o `FALLA - ...` y retorna código de error ante cualquier fallo. `make test` compila y ejecuta todas las suites locales sin acceso a internet.
+    CLI (<consulta> | --ingest <archivo.json> | --from-file <ruta>)
+          |
+          v
+    Parsear entrada -> consulta(s)         (error: código 1)
+          |
+          v
+    HTTPS GET Paso 1: búsqueda (libcurl)   (error: código 2 / 4)
+          |
+          v
+    HTTPS GET Paso 2: detalle (libcurl)    (error: código 2)
+          |
+          v
+    Parsear JSON y validar schema (cJSON)  (error: código 3 / 4)
+          |
+          v
+    ¿Existe el asset_uri en la base?
+          |
+          +-- No -------------> INSERT en assets
+          |
+          +-- Sí, sin cambios -> no modifica historial
+          |
+          +-- Sí, con cambios -> snapshot en assets_history + UPDATE assets
+          |                      (una sola transacción)    (error: código 5)
+          v
+    Informar resultado y terminar (código 0)
 
-| Nivel | Programa | Qué cubre |
-| :--- | :--- | :--- |
-| **Red y TLS** | `test_net`, `test_tls` | Socket TCP (conexión, puerto cerrado, fallo DNS, timeout). TLS contra servidor local: handshake, certificado no confiable, hostname inválido. |
-| **JSON y schema** | `test_json`, `test_schema` | Parser y serializador JSON (casos válidos, entradas malformadas, anidamiento). Validación del schema fijo de MediaWiki, poda de campos desconocidos y comparación SHA-256 en memoria. |
-| **HTTP** | `test_http` | URL-encoding de consultas, armado de ambos `GET` con `User-Agent`, lectura de respuestas (`Content-Length`, `chunked`, respuestas truncadas, códigos `4xx`/`5xx`). |
-| **Base de datos** | `test_db` | SQLite en memoria: foreign keys, `ON DELETE CASCADE`, `INSERT`, `UPDATE` sin historial, `UPDATE` con historial y `ROLLBACK`. |
-| **Punta a punta (mock)** | `test_app` | Flujo completo de 2 pasos contra un servidor TLS local que emula la API de IMSLP (`tests/fake_imslp.h`): búsqueda, detalle, versionado, errores HTTP y códigos de salida. |
-| **Con red real** | `test_net_real`, `test_tls_real` (`make test-red`) | Conexión TCP y handshake TLS real contra `imslp.org:443`. |
+---
+
+## Tests
+
+* **Tests de integración con script de shell** (`tests/run_tests.sh`): ejecutan `./api-client-IMSLP --from-file` con respuestas JSON de ejemplo (`tests/fixtures/`) y verifican el código de salida y el contenido de la base.
+* **Tests unitarios en C** (`tests/unit/`): validan el parseo de entrada (argumentos y `--ingest` JSON) y la validación del schema con `cJSON`.
+* No requieren internet: la red se reemplaza por archivos locales.
+
+Casos cubiertos: creación, actualización con historial, consulta sin cambios, ingesta por lote JSON, entrada vacía, búsqueda sin resultados, página inexistente (`"-1"`), campo obligatorio faltante, tipo incorrecto, JSON mal formado, campo desconocido y respuesta HTTP con error (simulada).
 
 ---
 
 ## Estructura del proyecto
 
     api-client-IMSLP/
-    ├── Makefile
     ├── README.md
     ├── Contrato.md
     ├── Workplan.md
+    ├── Makefile
     ├── .gitignore              # excluye build/, api-client-IMSLP y *.db
-    ├── db/
-    │   └── schema.sql          # DDL oficial de assets y assets_history
     ├── src/
-    │   ├── main.c              # CLI: parsing de argumentos y códigos de salida
-    │   ├── app.c/.h            # Orquestación: búsqueda → detalle → validación → SHA-256 → SQLite
-    │   ├── net.c/.h            # Sockets TCP (getaddrinfo, connect, timeouts)
-    │   ├── tls.c/.h            # Canal cifrado TLS con OpenSSL
-    │   ├── http.c/.h           # Armado de GET HTTP/1.1, URL-encoding y lectura de respuestas
-    │   ├── json.c/.h           # Parser y serializador JSON propio
-    │   ├── schema.c/.h         # Validación de schema fijo, poda y digest SHA-256
-    │   └── db.c/.h             # Persistencia transaccional en SQLite
+    │   ├── main.c              # CLI y flujo general
+    │   ├── input.c             # parseo de argumentos y archivo --ingest JSON
+    │   ├── http.c              # cliente HTTPS con libcurl y URL-encoding
+    │   ├── schema.c            # validación del JSON y extracción de campos (cJSON)
+    │   └── db.c                # SQLite: assets y assets_history
+    ├── include/                # headers (.h)
+    ├── db/
+    │   └── schema.sql          # definición de tablas
     ├── tests/
-    │   ├── check.h             # Macro de aserciones
-    │   ├── fake_imslp.h        # Servidor TLS local mock de MediaWiki/IMSLP
-    │   ├── test_net.c  test_tls.c  test_json.c  test_schema.c
-    │   ├── test_http.c  test_db.c  test_app.c      # make test
-    │   ├── test_net_real.c  test_tls_real.c        # make test-red
-    │   └── fixtures/           # Respuestas JSON reales de IMSLP y certificados de prueba
-    ├── Documentacion/
-    │   ├── 01-BDD.md
-    │   ├── 02-API_SETUP.md
-    │   ├── 03-Implementacion.md
-    │   └── 04-Evidencias.md
-    └── build/                  # Generado por make (ignorado en git)
+    │   ├── run_tests.sh
+    │   ├── unit/
+    │   └── fixtures/           # respuestas JSON de ejemplo
+    └── Documentacion/
+        ├── 01-BDD.md
+        ├── 02-API_SETUP.md
+        ├── 03-ImplementacionFinal.md
+        ├── 04-Evidencias.md
+        └── adr/                # decisiones de arquitectura (opcional)
+
+---
+
+## Estado actual
+
+* [x] Repositorio inicializado (`api-client-IMSLP`)
+* [x] Contrato de la API y modelo de persistencia definidos
+* [x] Contrato formal y Workplan
+* [ ] Implementación en C (`libcurl` + `cJSON` + `SQLite3`)
+* [ ] Tests unitarios y de integración
+* [ ] Documentación final y evidencias
