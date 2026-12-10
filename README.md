@@ -249,6 +249,6 @@ Casos cubiertos: creación, actualización con historial, consulta sin cambios, 
 * [x] Repositorio inicializado (`api-client-IMSLP`)
 * [x] Contrato de la API y modelo de persistencia definidos
 * [x] Contrato formal y Workplan
-* [ ] Implementación en C (`libcurl` + `cJSON` + `SQLite3`)
+* [x] Implementación en C (`libcurl` + `cJSON` + `SQLite3`)
 * [ ] Tests unitarios y de integración
 * [ ] Documentación final y evidencias
