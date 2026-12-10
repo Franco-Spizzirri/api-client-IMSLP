@@ -17,15 +17,19 @@
 
 ### 2.1. Dentro del alcance (Obligatorio)
 
-* Ejecutar consultas de solo lectura (`HTTP/1.1 GET` sobre `HTTPS` en el puerto `443`) contra `https://imslp.org/api.php` utilizando `libcurl`.
-* Enviar un encabezado `User-Agent` identificable (`api-client-IMSLP/1.0 (Redes2-Client)`) conforme a la política de acceso de MediaWiki.
-* Soportar tres modos de entrada por línea de comandos:
+- Ejecutar consultas de solo lectura (`HTTP/1.1 GET` sobre `HTTPS` en el puerto `443`) contra `https://imslp.org/api.php` utilizando `libcurl`:
+  - **Búsqueda (`ns=0` obras y `ns=14` compositores):** `GET https://imslp.org/api.php?action=query&list=search&srsearch=<consulta>&srnamespace=0|14&format=json`
+  - **Metadatos de página:** `GET https://imslp.org/api.php?action=query&prop=info|revisions&inprop=url&rvprop=content&rvslots=main&titles=<titulo>&format=json`
+- Enviar un encabezado `User-Agent` identificable (`api-client-IMSLP/1.0 (Redes2-Client)`) conforme a la política de acceso de MediaWiki.
+- Soportar tres modos de entrada por línea de comandos:
   1. Consulta individual por nombre de obra musical o compositor (`./api-client-IMSLP "Moonlight Sonata"`).
   2. Ingesta por lote desde archivo JSON (`./api-client-IMSLP --ingest batch.json`).
   3. Modo offline desde archivo fixture local para pruebas sin red (`./api-client-IMSLP --from-file <ruta.json> "<consulta>"`).
-* Parsear y validar la respuesta JSON mediante `cJSON`, exigiendo el cumplimiento de los campos obligatorios del contrato (`query`, `query.pages`, `pageid`, `title`, `fullurl`).
-* Persistir los registros en SQLite respetando estrictamente el esquema de tablas definido por la cátedra (`assets` y `assets_history`), activando integridad referencial (`PRAGMA foreign_keys = ON;`).
-* Garantizar la preservación histórica: ante una actualización de metadatos de un `asset_uri` existente, almacenar previamente el snapshot en `assets_history` dentro de una misma transacción SQL antes de actualizar `assets`.
+- Parsear y validar la respuesta JSON mediante `cJSON`, exigiendo el cumplimiento de los campos obligatorios del contrato (`query`, `query.pages`, `pageid`, `title`, `fullurl`).
+- Normalizar el campo `fullurl` anteponiendo el esquema `https:` cuando la API devuelva una URL protocol-relative (`//imslp.org/...`) antes de guardarlo en `assets.asset_uri`.
+- Persistir los registros en SQLite respetando estrictamente el esquema de tablas definido por la cátedra (`assets` y `assets_history`), activando integridad referencial (`PRAGMA foreign_keys = ON;`).
+- Garantizar la preservación histórica: ante una actualización de metadatos de un `asset_uri` existente, almacenar previamente el snapshot en `assets_history` dentro de una misma transacción SQL antes de actualizar `assets`.
+
 
 ### 2.2. Fuera del alcance
 
