@@ -250,5 +250,13 @@ Casos cubiertos: creación, actualización con historial, consulta sin cambios, 
 * [x] Contrato de la API y modelo de persistencia definidos
 * [x] Contrato formal y Workplan
 * [x] Implementación en C (`libcurl` + `cJSON` + `SQLite3`)
-* [ ] Tests unitarios y de integración
-* [ ] Documentación final y evidencias
+* [x] Tests unitarios y de integración
+* [x] Documentación final y evidencias
+
+## Documentación detallada
+
+- [Análisis de Base de Datos](Documentacion/01-BDD.md)
+- [Configuración de la API de IMSLP](Documentacion/02-API_SETUP.md)
+- [Arquitectura e Implementación Final](Documentacion/03-ImplementacionFinal.md)
+- [Evidencias de Ejecución y SQL](Documentacion/04-Evidencias.md)
+
