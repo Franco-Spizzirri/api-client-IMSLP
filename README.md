@@ -51,11 +51,20 @@ Además de la biblioteca estándar de C (`glibc`), el proyecto usa:
 
 ### Ejemplos de ejecución
 
-    ./api-client-IMSLP "Moonlight Sonata"
-    ./api-client-IMSLP "Ludwig van Beethoven"
-    ./api-client-IMSLP --ingest batch.json
-    ./api-client-IMSLP --db mi_base.db -v "Moonlight Sonata"
-    ./api-client-IMSLP --from-file tests/fixtures/ok_page.json "Moonlight Sonata"
+```bash
+# 1. Compilar el proyecto
+make
+
+# 2. Ejemplos de ejecución
+# Se incluye --verbose para mostrar la traza HTTP, el polimorfismo JSON y las operaciones en DB (sin este flag, el programa opera en silencio y retorna 0).
+./api-client-IMSLP "Moonlight Sonata"
+./api-client-IMSLP "Ludwig van Beethoven"
+./api-client-IMSLP --db mi_base.db --verbose "Moonlight Sonata"
+./api-client-IMSLP --db mi_base.db --verbose "Ludwig van Beethoven"
+./api-client-IMSLP --verbose --ingest batch.json
+./api-client-IMSLP --verbose --from-file tests/fixtures/ok_work.json "Moonlight Sonata"
+./api-client-IMSLP --verbose --from-file tests/fixtures/ok_composer.json "Ludwig van Beethoven"
+```
 
 ### Comandos y opciones
 
