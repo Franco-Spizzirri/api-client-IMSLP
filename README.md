@@ -38,8 +38,7 @@ Además de la biblioteca estándar de C (`glibc`), el proyecto usa:
 * Las tres librerías de la tabla anterior.
 * Conexión a internet para consultas reales (los tests offline no la necesitan).
 * Opcional: `sqlite3` (cliente de consola) para inspeccionar la base.
-
-    sudo apt install build-essential libcurl4-openssl-dev libcjson-dev libsqlite3-dev sqlite3
+* Dependencias: sudo apt install build-essential libcurl4-openssl-dev libcjson-dev libsqlite3-dev sqlite3
 
 ---
 
