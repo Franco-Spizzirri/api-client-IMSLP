@@ -267,4 +267,5 @@ Casos cubiertos: creación, actualización con historial, consulta sin cambios, 
 - [Configuración de la API de IMSLP](Documentacion/02-API_SETUP.md)
 - [Arquitectura e Implementación Final](Documentacion/03-ImplementacionFinal.md)
 - [Evidencias de Ejecución y SQL](Documentacion/04-Evidencias.md)
+- [ADR 01 - Estrategia de identificadores](docs/adr/01-imslp-identifiers.md)
 
