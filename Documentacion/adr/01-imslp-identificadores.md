@@ -35,15 +35,9 @@ Se propone modificar el cliente `api-client-IMSLP` para:
 3. Realizar un **único `GET`** directo a `https://imslp.org/api.php?action=query&pageids=<ID>&prop=info|revisions&inprop=url&format=json`.
 4. Almacenar el **JSON crudo completo** devuelto por el servidor en la columna `meta_payload` de SQLite, utilizando `imslp:page:<pageid>` como `asset_uri`.
 
-## Consecuencias
-
-* **Positivas:** Flujo de red determinista y en un solo paso; alineación total con el contrato real de MediaWiki en el que se apoya IMSLP; preservación íntegra de los metadatos devueltos por la API.
-* **Negativas / Compensaciones:** El usuario debe conocer previamente el `pageid` del recurso (obtenible desde la URL/API de IMSLP) en lugar de ingresar una frase de búsqueda. El cliente también queda sujeto a la estructura de respuesta y políticas de uso propias de la Action API de MediaWiki.
-
 ## Referencias
 
-* **MediaWiki Action API (`pageids` y `titles`):** https://www.mediawiki.org/wiki/API:Query
+* **MediaWiki Action API (`pageids` y `titles`):** https://www.mediawiki.org/wiki/API:Query (en la parte de Examples -> Example 1: Specifying pages). 
 * **Manual de estilo de IMSLP (convención de títulos de obras y categorías):** https://imslp.org/wiki/IMSLP:Manual_of_Style
-* **Guía de formato de páginas de IMSLP:** https://imslp.org/wiki/IMSLP:Formatting
 * **Documentación de la API propia de IMSLP (archivos `IMSLP#####` / `fileindex`):** https://imslp.org/wiki/IMSLP:API
-* **Endpoint y ayuda autogenerada del servidor:** https://imslp.org/api.php
+* **Endpoint y ayuda autogenerada del servidor:** https://imslp.org/api.php (buscando con ctrl + f, dentro de la sección "action=query" se encuentran los párametros pageids y titles). 
