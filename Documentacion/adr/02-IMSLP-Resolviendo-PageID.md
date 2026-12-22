@@ -1,9 +1,5 @@
 # ADR 02: Resolución previa del `pageid` para el cliente CLI
 
-* **Estado:** Propuesto / En revisión
-* **Fecha:** 2026-12-22
-* **Autor:** Franco Spizzirri
-
 ## Contexto
 
 En el [ADR 01](01-imslp-identifiers.md) se determinó que el cliente `api-client-IMSLP` debe recibir un `pageid` numérico para realizar un único `GET` directo y evitar ambigüedades por búsquedas de texto libre.
@@ -35,8 +31,8 @@ MediaWiki inyecta un objeto de configuración (`mw.config.set({...})`) dentro de
 2. Ir a la pestaña **Red** (*Network*) y recargar la página (`F5`).
 3. Seleccionar el documento principal (el primer elemento, que lleva el nombre de la página) y abrir la pestaña **Respuesta** (*Response*).
 4. Buscar (`Ctrl + F`) la propiedad `"wgArticleId"`.
-   * Ejemplo: en `Cockroach_Rag_(Simpson,_Cameron_Lee)`, aparece `"wgArticleId": 1295401`.
-5. Usar ese número (`1295401`) como argumento al cliente CLI.
+   * Ejemplo: en `Dialogus_a_due_voci_(Bart,_Guillaume)`, aparece `"wgArticleId": 578933`.
+5. Usar ese número (`578933`) como argumento al cliente CLI.
 
 <img width="1409" height="563" alt="WhatsApp Image 2026-12-22 at 4 40 55 PM" src="https://github.com/user-attachments/assets/20ac9beb-be85-4878-b1b0-e7a52f87674a" />
 
