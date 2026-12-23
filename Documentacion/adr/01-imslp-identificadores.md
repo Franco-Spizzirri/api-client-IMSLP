@@ -1,9 +1,5 @@
 # ADR 01: Estrategia de identificadores y consulta directa en la API de IMSLP
 
-* **Estado:** Aceptado / En implementación
-* **Fecha:** 2026-12-23
-* **Autor:** Franco Spizzirri
-
 ## Contexto
 
 El cliente `api-client-IMSLP` debe obtener metadatos de un recurso puntual de IMSLP mediante una consulta HTTP `GET` directa y persistir un payload JSON estructurado en una base de datos SQLite local (`assets` y `assets_history`).
