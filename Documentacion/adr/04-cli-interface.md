@@ -1,9 +1,5 @@
 # ADR 04: Interfaz de línea de comandos (CLI) del cliente `api-client-IMSLP`
 
-* **Estado:** Propuesto / En revisión
-* **Fecha:** 2026-12-23
-* **Autor:** Franco Spizzirri
-
 ## Contexto
 
 En el [ADR 02](02-resolving-pageid.md) se documentó cómo resolver manualmente el `pageid` desde el navegador. Sin embargo, para que el flujo sea cómodo, automatizable y no dependa de herramientas externas, la propia utilidad CLI debe ofrecer un modo para resolver el `pageid` a partir de un título y otro modo para obtener y persistir los metadatos del recurso en SQLite.
